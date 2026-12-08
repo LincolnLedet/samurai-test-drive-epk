@@ -128,6 +128,17 @@ export const events = [
     price: 'TBD',
     tickets: '',
   },
+  {
+    date: '2026-12-09',
+    time: '8:30 PM',
+    doors: '7:30 PM',
+    venue: 'Nowhere Bar',
+    city: 'Athens, GA',
+    support: 'with Dan Miller Trio and StageHand',
+    price: '$10 at the door',
+    tickets: '',
+    poster: '/posters/nowhere-bar-2026-12-09.webp',
+  },
 ]
 
 // Helper: format ISO date to a long human string.
@@ -188,6 +199,20 @@ function parsePrice(priceStr) {
   return m ? m[1] : null
 }
 
+// UTC offset for US Eastern Time on a given date: '-04:00' during daylight
+// time (second Sunday of March up to the first Sunday of November), else
+// '-05:00'.
+function easternOffset(dateIso) {
+  const [y, mo, d] = dateIso.split('-').map(Number)
+  const nthSunday = (month, n) => {
+    const firstDow = new Date(Date.UTC(y, month - 1, 1)).getUTCDay()
+    return 1 + ((7 - firstDow) % 7) + (n - 1) * 7
+  }
+  const afterStart = mo > 3 || (mo === 3 && d >= nthSunday(3, 2))
+  const beforeEnd = mo < 11 || (mo === 11 && d < nthSunday(11, 1))
+  return afterStart && beforeEnd ? '-04:00' : '-05:00'
+}
+
 // Build a Schema.org MusicEvent suitable for Google rich results.
 // https://developers.google.com/search/docs/appearance/structured-data/event
 export function eventSchema(event) {
@@ -200,11 +225,11 @@ export function eventSchema(event) {
   const startM = t ? t.m : 0
   const hh = String(startH).padStart(2, '0')
   const mm = String(startM).padStart(2, '0')
-  const startDate = `${event.date}T${hh}:${mm}:00-04:00`
+  const startDate = `${event.date}T${hh}:${mm}:00${easternOffset(event.date)}`
 
   // Estimate a 3-hour set so Google has an endDate; rolls past midnight.
   const end = addHours(event.date, startH, startM, 3)
-  const endDate = `${end.date}T${String(end.h).padStart(2, '0')}:${String(end.m).padStart(2, '0')}:00-04:00`
+  const endDate = `${end.date}T${String(end.h).padStart(2, '0')}:${String(end.m).padStart(2, '0')}:00${easternOffset(end.date)}`
 
   const price = parsePrice(event.price)
 
@@ -252,7 +277,7 @@ export function eventSchema(event) {
       '@type': 'Offer',
       url: event.tickets || siteUrl,
       availability: 'https://schema.org/InStock',
-      validFrom: `${event.date}T00:00:00-04:00`,
+      validFrom: `${event.date}T00:00:00${easternOffset(event.date)}`,
       ...(price ? { price, priceCurrency: 'USD' } : {}),
     },
   }
