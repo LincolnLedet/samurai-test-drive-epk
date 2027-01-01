@@ -38,6 +38,7 @@ export const photos = [
 //   poster:  '/posters/yourfile.webp' — drop the image file in /public/posters/.
 //                                       When set, the poster is shown in the flier.
 //   support: '...'                    — leave as '' (or omit) if headlining alone.
+//   supportLink: { text, url }        — links the part of `support` matching `text`.
 //   tickets: ''                       — leave empty when ticketing isn't live yet;
 //                                       the UI swaps "Get Tickets" → "More info soon".
 export const events = [
@@ -139,6 +140,61 @@ export const events = [
     tickets: '',
     poster: '/posters/nowhere-bar-2026-12-09.webp',
   },
+  {
+    date: '2027-01-23',
+    time: '7:00 PM – 9:00 PM',
+    doors: 'TBD',
+    venue: 'Athentic Brewing Co.',
+    city: 'Athens, GA',
+    support: '',
+    price: 'TBD',
+    tickets: '',
+  },
+  {
+    date: '2027-01-28',
+    time: 'TBD',
+    doors: 'TBD',
+    venue: 'The Roadhouse',
+    city: 'Athens, GA',
+    support: '',
+    price: 'TBD',
+    tickets: '',
+  },
+  {
+    date: '2027-02-13',
+    time: 'TBD',
+    doors: 'TBD',
+    venue: 'Live Wire',
+    city: 'Athens, GA',
+    support: 'Opening for Cam and his Dam Jam Band',
+    supportLink: {
+      text: 'Cam and his Dam Jam Band',
+      url: 'https://www.instagram.com/cdjband/',
+    },
+    price: 'TBD',
+    tickets: '',
+  },
+  {
+    date: '2027-02-18',
+    time: 'TBD',
+    doors: 'TBD',
+    venue: 'Live Wire',
+    city: 'Athens, GA',
+    support: 'Opening for ISTA',
+    supportLink: { text: 'ISTA', url: 'https://www.instagram.com/istasounds/' },
+    price: 'TBD',
+    tickets: '',
+  },
+  {
+    date: '2027-02-20',
+    time: 'TBD',
+    doors: 'TBD',
+    venue: 'The Roadhouse',
+    city: 'Athens, GA',
+    support: '',
+    price: 'TBD',
+    tickets: '',
+  },
 ]
 
 // Helper: format ISO date to a long human string.
@@ -219,16 +275,25 @@ export function eventSchema(event) {
   const hasVenue = event.venue && event.venue !== 'TBD'
   // Use the door time (when the audience arrives) for the schema's startDate,
   // and the date verbatim from the data — no day-shifting.
-  // Default to 8 PM when doors are TBD. Athens, GA is Eastern Time.
-  const t = parseTime(event.doors)
+  // Fall back to the show time when doors are TBD, then to 8 PM.
+  // Athens, GA is Eastern Time. `time` may be a range: "7:00 PM – 9:00 PM".
+  const [showStart, showEnd] = (event.time || '').split('–').map((s) => s.trim())
+  const t = parseTime(event.doors) ?? parseTime(showStart)
   const startH = t ? t.h : 20
   const startM = t ? t.m : 0
   const hh = String(startH).padStart(2, '0')
   const mm = String(startM).padStart(2, '0')
   const startDate = `${event.date}T${hh}:${mm}:00${easternOffset(event.date)}`
 
-  // Estimate a 3-hour set so Google has an endDate; rolls past midnight.
-  const end = addHours(event.date, startH, startM, 3)
+  // Use the listed end time, or estimate 3 hours so Google has an endDate.
+  // Either way, roll past midnight when needed.
+  const endT = parseTime(showEnd)
+  let hours = 3
+  if (endT) {
+    hours = endT.h - startH + (endT.m - startM) / 60
+    if (hours <= 0) hours += 24
+  }
+  const end = addHours(event.date, startH, startM, hours)
   const endDate = `${end.date}T${String(end.h).padStart(2, '0')}:${String(end.m).padStart(2, '0')}:00${easternOffset(end.date)}`
 
   const price = parsePrice(event.price)

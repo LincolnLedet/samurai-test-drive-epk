@@ -26,6 +26,27 @@ const pageFor = (pathname) => {
   return pages.find((p) => p.toLowerCase() === slug) ?? 'Home'
 }
 
+// Support line, with the band named in `supportLink` linked if there is one.
+function SupportText({ event }) {
+  const { support, supportLink } = event
+  const at = supportLink ? support.indexOf(supportLink.text) : -1
+  if (at === -1) return support
+  return (
+    <>
+      {support.slice(0, at)}
+      <a
+        href={supportLink.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline hover:text-black"
+      >
+        {supportLink.text}
+      </a>
+      {support.slice(at + supportLink.text.length)}
+    </>
+  )
+}
+
 function ShowFlier({ event, big }) {
   if (!event) return null
 
@@ -60,7 +81,7 @@ function ShowFlier({ event, big }) {
               <p className="text-lg sm:text-xl font-semibold">{event.venue}</p>
               <p className="text-neutral-600 text-sm sm:text-base">{event.city}</p>
               {event.support && (
-                <p className="text-sm sm:text-base mt-1 text-neutral-600">{event.support}</p>
+                <p className="text-sm sm:text-base mt-1 text-neutral-600"><SupportText event={event} /></p>
               )}
             </div>
             <p className="text-base sm:text-lg font-medium mb-4 sm:mb-5">{event.price}</p>
@@ -96,7 +117,7 @@ function ShowFlier({ event, big }) {
       <div className={`${innerPadding} space-y-4 sm:space-y-5`}>
         <p className="text-[10px] sm:text-xs uppercase tracking-[0.25em]">Live in Concert</p>
         <h2 className={heading}>{name}</h2>
-        {event.support && <p className="text-sm sm:text-base">{event.support}</p>}
+        {event.support && <p className="text-sm sm:text-base"><SupportText event={event} /></p>}
         <div className="border-y-2 border-black py-4 sm:py-5 space-y-1">
           <p className="text-lg sm:text-2xl font-bold uppercase">{formatLongDate(event.date)}</p>
           <p className="text-xs sm:text-sm uppercase tracking-wide text-neutral-600">
@@ -138,7 +159,13 @@ function UpcomingList({ shows }) {
                 <p className="font-medium truncate">{s.venue}</p>
                 <p className="text-xs sm:text-sm text-neutral-500 truncate">
                   {s.city}
-                  {s.support && ` · ${s.support}`}
+                  {s.support && (
+                    <>
+                      {' · '}
+                      {/* Ticketed rows are already links, so don't nest another one. */}
+                      {s.tickets ? s.support : <SupportText event={s} />}
+                    </>
+                  )}
                 </p>
               </span>
               <span className="text-xs uppercase tracking-wide whitespace-nowrap">
